@@ -1,0 +1,17 @@
+{
+  "cards": [
+    {
+      "id": 1,
+      "name": "\u0424\u0438\u043D\u0430\u043D\u0441\u043E\u0432\u0430\u044F \u043F\u043E\u0434\u0443\u0448\u043A\u0430",
+      "currency": 1,
+      "initialBalance": 0,
+      "isDefault": true,
+      "isCushion": true
+    }
+  ],
+  "transactions": [],
+  "dailyLimits": [],
+  "lastCushionDeclinedDate": null,
+  "hasSeenOnboarding": true,
+  "defaultCardId": "00000000-0000-0000-0000-000000000001"
+}
