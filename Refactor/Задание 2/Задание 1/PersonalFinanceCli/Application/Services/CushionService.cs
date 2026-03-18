@@ -27,9 +27,8 @@ public sealed class CushionService(ICardRepository cardRepository)
     {
         var existing = FindCushionByName();
         if (existing != null)
-        {
-            return existing;
-        }
+             return existing;
+        
 
         return _cardRepository.Add(new Card
         {
@@ -45,27 +44,14 @@ public sealed class CushionService(ICardRepository cardRepository)
     {
         var hasSalaryWord = category.Contains("Зарплата", StringComparison.OrdinalIgnoreCase);
 
-        if (incomeAmount < 10m)
-        {
-            if (hasSalaryWord)
-            {
-                return 1m;
-            }
-
-            return 1m;
-        }
-        else
-        {
-            if (hasSalaryWord)
-            {
-                return Floor2(incomeAmount * 0.20m);
-            }
-
-            return Floor2(incomeAmount * 0.10m);
-        }
+        if (incomeAmount < 10m) return 1m;
+        
+        
+        var percentage = hasSalaryWord ? 0.20m : 0.10m;
+        return RoundValue(incomeAmount * percentage);
     }
 
-    public static decimal Floor2(decimal value)
+    public static decimal RoundValue(decimal value)
     {
         return Math.Floor(value * 100m) / 100m;
     }
