@@ -12,7 +12,9 @@ public sealed class AddTransactionHandler(
 {
     public const string TransferToCushion = "Transfer to cushion";
     public const string TransferFromIncome = "Transfer from income";
-
+    private const string CushionExactName = "Финансовая подушка";
+    private const string CushionPartialName = "подушка";
+    private const string AutoNote = "auto";
     private readonly ITransactionRepository _transactionRepository = transactionRepository;
     private readonly ICardRepository _cardRepository = cardRepository;
     private readonly IClock _clock = clock;
@@ -114,13 +116,13 @@ public sealed class AddTransactionHandler(
             return byFlag;
         }
 
-        var exact = cards.FirstOrDefault(c => c.Name == "Финансовая подушка");
+        var exact = cards.FirstOrDefault(c => c.Name == CushionExactName);
         if (exact != null)
         {
             return exact;
         }
 
-        return cards.FirstOrDefault(c => c.Name.Contains("подушка"));
+        return cards.FirstOrDefault(c => c.Name.Contains(CushionPartialName));
     }
 
     public void AddTransferPair(int fromCardId, int cushionCardId, decimal amount, DateOnly? date)
@@ -133,7 +135,7 @@ public sealed class AddTransactionHandler(
             Amount = amount,
             Category = TransferToCushion,
             Date = transferDate,
-            Note = "auto",
+            Note = AutoNote,
             Type = TransactionType.Expense
         });
 
@@ -143,7 +145,7 @@ public sealed class AddTransactionHandler(
             Amount = amount,
             Category = TransferFromIncome,
             Date = transferDate,
-            Note = "auto",
+            Note = AutoNote,
             Type = TransactionType.Income
         });
     }
