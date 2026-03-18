@@ -13,11 +13,7 @@ public sealed class SetDefaultCardHandler
 
     public void Handle(int cardId)
     {
-        var card = _cardRepository.GetById(cardId);
-        if (card is null)
-        {
-            throw new InvalidOperationException("Card not found.");
-        }
+        var card = _cardRepository.GetById(cardId) ?? throw new InvalidOperationException("Card not found.");
 
         _cardRepository.SetDefault(cardId);
     }
