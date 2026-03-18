@@ -1,4 +1,5 @@
 using PersonalFinanceCli.Application.Repositories;
+using PersonalFinanceCli.Domain.Entities;
 using PersonalFinanceCli.Infrastructure.Time;
 
 namespace PersonalFinanceCli.Application.CommandHandlers;

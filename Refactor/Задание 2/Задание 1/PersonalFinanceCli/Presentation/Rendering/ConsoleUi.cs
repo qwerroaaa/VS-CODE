@@ -412,7 +412,7 @@ public sealed class ConsoleUi
                     continue;
                 }
 
-                amount = CushionService.Floor2(incomeAmount * percent / 100m);
+                amount = CushionService.RoundValue(incomeAmount * percent / 100m);
             }
             else
             {
