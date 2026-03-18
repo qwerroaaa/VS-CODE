@@ -38,13 +38,9 @@ public sealed class AddTransactionHandler(
         }
 
         var resolvedCardId = EnsureCardSelectedFallback(cardId, type);
-        var selectedCard = _cardRepository.GetById(resolvedCardId);
-        if (selectedCard is null)
-        {
-            throw new InvalidOperationException("Card not found.");
-        }
+        var selectedCard = _cardRepository.GetById(resolvedCardId) ?? throw new InvalidOperationException("Card not found.");
 
-        var trx = new Transaction
+        var transaction = new Transaction
         {
             CardId = resolvedCardId,
             Amount = amount,
@@ -54,18 +50,14 @@ public sealed class AddTransactionHandler(
             Type = type
         };
 
-        return _transactionRepository.Add(trx);
+        return _transactionRepository.Add(transaction);
     }
 
     public int EnsureCardSelectedFallback(int? cardId, TransactionType type)
     {
         if (cardId.HasValue)
         {
-            var byId = _cardRepository.GetById(cardId.Value);
-            if (byId == null)
-            {
-                throw new InvalidOperationException("Card not found.");
-            }
+            var byId = _cardRepository.GetById(cardId.Value) ?? throw new InvalidOperationException("Card not found.");
 
             return byId.Id;
         }
@@ -93,11 +85,7 @@ public sealed class AddTransactionHandler(
             return defaultByFlag.Id;
         }
 
-        var firstByFlagPath = _cardRepository.GetFirst();
-        if (firstByFlagPath == null)
-        {
-            throw new InvalidOperationException("No cards available.");
-        }
+        var firstByFlagPath = _cardRepository.GetFirst() ?? throw new InvalidOperationException("No cards available.");
 
         return firstByFlagPath.Id;
     }
