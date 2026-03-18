@@ -22,7 +22,7 @@ public sealed class AddExpenseHandler(
 
         int resolvedCardId = ResolveCardId(cardId);
         
-        var trx = new Transaction
+        var transaction = new Transaction
         {
             CardId = resolvedCardId,
             Amount = amount,
@@ -32,7 +32,7 @@ public sealed class AddExpenseHandler(
             Type = TransactionType.Expense
         };
 
-        return _transactionRepository.Add(trx);
+        return _transactionRepository.Add(transaction);
     }
 
     private int ResolveCardId(int? cardId)
