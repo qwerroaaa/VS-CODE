@@ -29,11 +29,7 @@ public sealed class AddExpenseHandler(
         int resolvedCardId;
         if (cardId.HasValue)
         {
-            var byId = _cardRepository.GetById(cardId.Value);
-            if (byId == null)
-            {
-                throw new InvalidOperationException("Card not found.");
-            }
+            var byId = _cardRepository.GetById(cardId.Value) ?? throw new InvalidOperationException("Card not found.");
 
             resolvedCardId = byId.Id;
         }
@@ -46,11 +42,7 @@ public sealed class AddExpenseHandler(
             }
             else
             {
-                var first = _cardRepository.GetFirst();
-                if (first == null)
-                {
-                    throw new InvalidOperationException("No cards available.");
-                }
+                var first = _cardRepository.GetFirst() ?? throw new InvalidOperationException("No cards available.");
 
                 resolvedCardId = first.Id;
             }
