@@ -4,26 +4,14 @@ using PersonalFinanceCli.Domain.ValueObjects;
 
 namespace PersonalFinanceCli.Application.CommandHandlers;
 
-public sealed class AddCardHandler
+public sealed class AddCardHandler(ICardRepository cardRepository)
 {
-    private readonly ICardRepository _cardRepository;
-
-    public AddCardHandler(ICardRepository cardRepository)
-    {
-        _cardRepository = cardRepository;
-    }
+    private readonly ICardRepository _cardRepository = cardRepository;
 
     public Card Handle(string name, string currencyRaw, decimal? initialBalance)
     {
-        if (string.IsNullOrWhiteSpace(name))
-        {
-            throw new InvalidOperationException("Card name cannot be empty.");
-        }
-
-        if (!Enum.TryParse<Currency>(currencyRaw, true, out var currency))
-        {
-            throw new InvalidOperationException("Unknown currency. Allowed: RUB, EUR.");
-        }
+        ValidateName(name);
+        var currency = ParseCurrency(currencyRaw);
 
         var card = new Card
         {
@@ -34,5 +22,22 @@ public sealed class AddCardHandler
         };
 
         return _cardRepository.Add(card);
+    }
+
+    private static void ValidateName(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            throw new InvalidOperationException("Card name cannot be empty.");
+        }
+    }
+
+    private static Currency ParseCurrency(string currencyRaw)
+    {
+        if (!Enum.TryParse<Currency>(currencyRaw, true, out var currency))
+        {
+            throw new InvalidOperationException("Unknown currency. Allowed: RUB, EUR.");
+        }
+        return currency;
     }
 }

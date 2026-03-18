@@ -4,21 +4,14 @@ using PersonalFinanceCli.Domain.ValueObjects;
 
 namespace PersonalFinanceCli.Domain.Services;
 
-public sealed class DailyReportService
+public sealed class DailyReportService(
+    ICardRepository cardRepository,
+    ITransactionRepository transactionRepository,
+    ILimitRepository limitRepository)
 {
-    private readonly ICardRepository _cardRepository;
-    private readonly ITransactionRepository _transactionRepository;
-    private readonly ILimitRepository _limitRepository;
-
-    public DailyReportService(
-        ICardRepository cardRepository,
-        ITransactionRepository transactionRepository,
-        ILimitRepository limitRepository)
-    {
-        _cardRepository = cardRepository;
-        _transactionRepository = transactionRepository;
-        _limitRepository = limitRepository;
-    }
+    private readonly ICardRepository _cardRepository = cardRepository;
+    private readonly ITransactionRepository _transactionRepository = transactionRepository;
+    private readonly ILimitRepository _limitRepository = limitRepository;
 
     public DailyReport Generate(DateOnly date)
     {
@@ -34,57 +27,40 @@ public sealed class DailyReportService
         decimal expense = 0m;
         var categoryTotals = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
 
-        foreach (var t in allTransactions)
+        foreach (var transaction in allTransactions)
         {
-            if (!cardIds.Contains(t.CardId) || t.Date != date)
-            {
-                continue;
-            }
+            if (!cardIds.Contains(transaction.CardId) || transaction.Date != date) continue;
+        
 
-            if (t.Type == TransactionType.Income)
+            if (transaction.Type == TransactionType.Income)
             {
-                income += t.Amount;
+                income += transaction.Amount;
             }
             else
             {
-                expense += t.Amount;
-                if (categoryTotals.ContainsKey(t.Category))
+                expense += transaction.Amount;
+                if (categoryTotals.ContainsKey(transaction.Category))
                 {
-                    categoryTotals[t.Category] += t.Amount;
+                    categoryTotals[transaction.Category] += transaction.Amount;
                 }
                 else
                 {
-                    categoryTotals[t.Category] = t.Amount;
+                    categoryTotals[transaction.Category] = transaction.Amount;
                 }
             }
         }
 
         var limit = _limitRepository.GetByDate(date);
-        var limitPercentByCast = 0;
-        if (limit is { Amount: > 0 })
-        {
-            limitPercentByCast = (int)((expense / limit.Amount) * 100m);
-        }
-
-        if (limitPercentByCast < 0)
-        {
-            limitPercentByCast = 0;
-        }
 
         var balances = new List<CardBalanceLine>();
         foreach (var card in cards)
         {
             decimal balance = card.InitialBalance;
-            foreach (var trx in allTransactions.Where(x => x.CardId == card.Id))
+            foreach (var transaction in allTransactions.Where(x => x.CardId == card.Id))
             {
-                if (trx.Type == TransactionType.Income)
-                {
-                    balance += trx.Amount;
-                }
-                else
-                {
-                    balance -= trx.Amount;
-                }
+                balance += transaction.Type == TransactionType.Income 
+                    ? transaction.Amount 
+                    : -transaction.Amount;
             }
 
             balances.Add(new CardBalanceLine(card.Id, card.Name, card.IsDefault, balance, card.Currency));

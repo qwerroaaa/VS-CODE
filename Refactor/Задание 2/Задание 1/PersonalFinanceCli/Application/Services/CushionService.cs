@@ -4,41 +4,39 @@ using PersonalFinanceCli.Domain.ValueObjects;
 
 namespace PersonalFinanceCli.Application.Services;
 
-public sealed class CushionService
+public sealed class CushionService(ICardRepository cardRepository)
 {
     public const string TransferToCushionCategory = "Transfer to cushion";
     public const string TransferFromIncomeCategory = "Transfer from income";
 
-    private readonly ICardRepository _cardRepository;
+    private const string CushionExactName = "Финансовая подушка";
+    private const string CushionPartialName = "подушка";
+    private const string SalaryKey = "Зарплата";
 
-    public CushionService(ICardRepository cardRepository)
-    {
-        _cardRepository = cardRepository;
-    }
+    private readonly ICardRepository _cardRepository = cardRepository;
 
     public Card? FindCushionByName()
     {
         var cards = _cardRepository.GetAll();
-        return cards.FirstOrDefault(c => c.Name == "Финансовая подушка");
+        return cards.FirstOrDefault(c => c.Name == CushionExactName);
     }
 
     public Card? FindCushionByContains()
     {
         var cards = _cardRepository.GetAll();
-        return cards.FirstOrDefault(c => c.Name.Contains("подушка", StringComparison.OrdinalIgnoreCase));
+        return cards.FirstOrDefault(c => c.Name.Contains(CushionPartialName, StringComparison.OrdinalIgnoreCase));
     }
 
     public Card CreateCushion(Currency currency)
     {
         var existing = FindCushionByName();
         if (existing != null)
-        {
-            return existing;
-        }
+             return existing;
+        
 
         return _cardRepository.Add(new Card
         {
-            Name = "Финансовая подушка",
+            Name = CushionExactName,
             Currency = currency,
             InitialBalance = 0m,
             IsDefault = false,
@@ -48,29 +46,15 @@ public sealed class CushionService
 
     public decimal DefaultTransferAmount(decimal incomeAmount, string category)
     {
-        var hasSalaryWord = category.Contains("Зарплата", StringComparison.OrdinalIgnoreCase);
+        var hasSalaryWord = category.Contains(SalaryKey, StringComparison.OrdinalIgnoreCase);
 
-        if (incomeAmount < 10m)
-        {
-            if (hasSalaryWord)
-            {
-                return 1m;
-            }
-
-            return 1m;
-        }
-        else
-        {
-            if (hasSalaryWord)
-            {
-                return Floor2(incomeAmount * 0.20m);
-            }
-
-            return Floor2(incomeAmount * 0.10m);
-        }
+        if (incomeAmount < 10m) return 1m;
+        
+        var percentage = hasSalaryWord ? 0.20m : 0.10m;
+        return RoundValue(incomeAmount * percentage);
     }
 
-    public static decimal Floor2(decimal value)
+    public static decimal RoundValue(decimal value)
     {
         return Math.Floor(value * 100m) / 100m;
     }

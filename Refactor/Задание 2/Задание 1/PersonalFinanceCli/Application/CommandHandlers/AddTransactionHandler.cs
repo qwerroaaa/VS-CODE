@@ -5,24 +5,19 @@ using PersonalFinanceCli.Infrastructure.Time;
 
 namespace PersonalFinanceCli.Application.CommandHandlers;
 
-public sealed class AddTransactionHandler
+public sealed class AddTransactionHandler(
+    ITransactionRepository transactionRepository,
+    ICardRepository cardRepository,
+    IClock clock)
 {
     public const string TransferToCushion = "Transfer to cushion";
     public const string TransferFromIncome = "Transfer from income";
-
-    private readonly ITransactionRepository _transactionRepository;
-    private readonly ICardRepository _cardRepository;
-    private readonly IClock _clock;
-
-    public AddTransactionHandler(
-        ITransactionRepository transactionRepository,
-        ICardRepository cardRepository,
-        IClock clock)
-    {
-        _transactionRepository = transactionRepository;
-        _cardRepository = cardRepository;
-        _clock = clock;
-    }
+    private const string CushionExactName = "Финансовая подушка";
+    private const string CushionPartialName = "подушка";
+    private const string AutoNote = "auto";
+    private readonly ITransactionRepository _transactionRepository = transactionRepository;
+    private readonly ICardRepository _cardRepository = cardRepository;
+    private readonly IClock _clock = clock;
 
     public Transaction Handle(
         TransactionType type,
@@ -32,24 +27,13 @@ public sealed class AddTransactionHandler
         DateOnly? date,
         string? note)
     {
-        if (amount <= 0)
-        {
-            throw new InvalidOperationException("Amount must be > 0.");
-        }
-
-        if (string.IsNullOrWhiteSpace(category))
-        {
-            throw new InvalidOperationException("Category cannot be empty.");
-        }
+        ValidateAmount(amount);
+        ValidateCategory(category);
 
         var resolvedCardId = EnsureCardSelectedFallback(cardId, type);
-        var selectedCard = _cardRepository.GetById(resolvedCardId);
-        if (selectedCard is null)
-        {
-            throw new InvalidOperationException("Card not found.");
-        }
+        var selectedCard = _cardRepository.GetById(resolvedCardId) ?? throw new InvalidOperationException("Card not found.");
 
-        var trx = new Transaction
+        var transaction = new Transaction
         {
             CardId = resolvedCardId,
             Amount = amount,
@@ -59,52 +43,26 @@ public sealed class AddTransactionHandler
             Type = type
         };
 
-        return _transactionRepository.Add(trx);
+        return _transactionRepository.Add(transaction);
     }
 
     public int EnsureCardSelectedFallback(int? cardId, TransactionType type)
     {
         if (cardId.HasValue)
         {
-            var byId = _cardRepository.GetById(cardId.Value);
-            if (byId == null)
-            {
-                throw new InvalidOperationException("Card not found.");
-            }
+            var byId = _cardRepository.GetById(cardId.Value) ?? throw new InvalidOperationException("Card not found.");
 
             return byId.Id;
         }
 
-        if (type == TransactionType.Expense)
-        {
-            var defaultByStore = _cardRepository.GetDefaultByDataStore();
-            if (defaultByStore != null)
-            {
-                return defaultByStore.Id;
-            }
+        var defaultCard = type == TransactionType.Expense
+            ? _cardRepository.GetDefaultByDataStore()
+            : _cardRepository.GetDefault();
 
-            var firstByStorePath = _cardRepository.GetFirst();
-            if (firstByStorePath != null)
-            {
-                return firstByStorePath.Id;
-            }
+        if (defaultCard != null)
+            return defaultCard.Id;
 
-            throw new InvalidOperationException("No cards available.");
-        }
-
-        var defaultByFlag = _cardRepository.GetDefault();
-        if (defaultByFlag != null)
-        {
-            return defaultByFlag.Id;
-        }
-
-        var firstByFlagPath = _cardRepository.GetFirst();
-        if (firstByFlagPath == null)
-        {
-            throw new InvalidOperationException("No cards available.");
-        }
-
-        return firstByFlagPath.Id;
+        return GetFirstCardIdOrThrow();
     }
 
     public int ResolveCardId(int? cardId)
@@ -117,17 +75,13 @@ public sealed class AddTransactionHandler
         var cards = _cardRepository.GetAll();
         var byFlag = cards.FirstOrDefault(c => c.IsCushion);
         if (byFlag != null)
-        {
             return byFlag;
-        }
 
-        var exact = cards.FirstOrDefault(c => c.Name == "Финансовая подушка");
+        var exact = cards.FirstOrDefault(c => c.Name == CushionExactName);
         if (exact != null)
-        {
             return exact;
-        }
 
-        return cards.FirstOrDefault(c => c.Name.Contains("подушка"));
+        return cards.FirstOrDefault(c => c.Name.Contains(CushionPartialName));
     }
 
     public void AddTransferPair(int fromCardId, int cushionCardId, decimal amount, DateOnly? date)
@@ -140,7 +94,7 @@ public sealed class AddTransactionHandler
             Amount = amount,
             Category = TransferToCushion,
             Date = transferDate,
-            Note = "auto",
+            Note = AutoNote,
             Type = TransactionType.Expense
         });
 
@@ -150,8 +104,26 @@ public sealed class AddTransactionHandler
             Amount = amount,
             Category = TransferFromIncome,
             Date = transferDate,
-            Note = "auto",
+            Note = AutoNote,
             Type = TransactionType.Income
         });
+    }
+
+    private static void ValidateAmount(decimal amount)
+    {
+        if (amount <= 0)
+            throw new InvalidOperationException("Amount must be > 0.");
+    }
+
+    private static void ValidateCategory(string category)
+    {
+        if (string.IsNullOrWhiteSpace(category))
+            throw new InvalidOperationException("Category cannot be empty.");
+    }
+
+    private int GetFirstCardIdOrThrow()
+    {
+        var first = _cardRepository.GetFirst() ?? throw new InvalidOperationException("No cards available.");
+        return first.Id;
     }
 }
