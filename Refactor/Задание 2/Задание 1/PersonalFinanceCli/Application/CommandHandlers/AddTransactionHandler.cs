@@ -27,15 +27,8 @@ public sealed class AddTransactionHandler(
         DateOnly? date,
         string? note)
     {
-        if (amount <= 0)
-        {
-            throw new InvalidOperationException("Amount must be > 0.");
-        }
-
-        if (string.IsNullOrWhiteSpace(category))
-        {
-            throw new InvalidOperationException("Category cannot be empty.");
-        }
+        ValidateAmount(amount);
+        ValidateCategory(category);
 
         var resolvedCardId = EnsureCardSelectedFallback(cardId, type);
         var selectedCard = _cardRepository.GetById(resolvedCardId) ?? throw new InvalidOperationException("Card not found.");
@@ -136,5 +129,17 @@ public sealed class AddTransactionHandler(
             Note = AutoNote,
             Type = TransactionType.Income
         });
+    }
+
+    private static void ValidateAmount(decimal amount)
+    {
+        if (amount <= 0)
+            throw new InvalidOperationException("Amount must be > 0.");
+    }
+
+    private static void ValidateCategory(string category)
+    {
+        if (string.IsNullOrWhiteSpace(category))
+            throw new InvalidOperationException("Category cannot be empty.");
     }
 }
