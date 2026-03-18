@@ -55,32 +55,14 @@ public sealed class AddTransactionHandler(
             return byId.Id;
         }
 
-        if (type == TransactionType.Expense)
-        {
-            var defaultByStore = _cardRepository.GetDefaultByDataStore();
-            if (defaultByStore != null)
-            {
-                return defaultByStore.Id;
-            }
+        var defaultCard = type == TransactionType.Expense
+            ? _cardRepository.GetDefaultByDataStore()
+            : _cardRepository.GetDefault();
 
-            var firstByStorePath = _cardRepository.GetFirst();
-            if (firstByStorePath != null)
-            {
-                return firstByStorePath.Id;
-            }
+        if (defaultCard != null)
+            return defaultCard.Id;
 
-            throw new InvalidOperationException("No cards available.");
-        }
-
-        var defaultByFlag = _cardRepository.GetDefault();
-        if (defaultByFlag != null)
-        {
-            return defaultByFlag.Id;
-        }
-
-        var firstByFlagPath = _cardRepository.GetFirst() ?? throw new InvalidOperationException("No cards available.");
-
-        return firstByFlagPath.Id;
+        return GetFirstCardIdOrThrow();
     }
 
     public int ResolveCardId(int? cardId)
@@ -93,15 +75,11 @@ public sealed class AddTransactionHandler(
         var cards = _cardRepository.GetAll();
         var byFlag = cards.FirstOrDefault(c => c.IsCushion);
         if (byFlag != null)
-        {
             return byFlag;
-        }
 
         var exact = cards.FirstOrDefault(c => c.Name == CushionExactName);
         if (exact != null)
-        {
             return exact;
-        }
 
         return cards.FirstOrDefault(c => c.Name.Contains(CushionPartialName));
     }
@@ -141,5 +119,11 @@ public sealed class AddTransactionHandler(
     {
         if (string.IsNullOrWhiteSpace(category))
             throw new InvalidOperationException("Category cannot be empty.");
+    }
+
+    private int GetFirstCardIdOrThrow()
+    {
+        var first = _cardRepository.GetFirst() ?? throw new InvalidOperationException("No cards available.");
+        return first.Id;
     }
 }
